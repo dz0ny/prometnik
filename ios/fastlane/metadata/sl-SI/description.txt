@@ -1,0 +1,36 @@
+Poglejte cesto, preden se odpeljete.
+
+Prometnik na enem mestu zbere vse, kar potrebujete pred vožnjo po Sloveniji: zapore, zastoje, nesreče in dela na cesti, slike s kamer, vreme ob cesti, stanje cestišča in potovalne čase. Brezplačno, brez računa in brez oglasov.
+
+PROMETNI DOGODKI NA ZEMLJEVIDU
+• Zapore, zastoji, nesreče, dela na cesti in opozorila o burji iz DARS / promet.si
+• Prizadeti odsek je narisan na zemljevidu
+• Satelitski posnetki z oznakami cest, OpenStreetMap ali Mapy.cz
+
+KAMERE
+• Okoli 170 cestnih kamer DARS, DRSC in ARSO
+• Pri kamerah vremenskih postaj 24-urna zgodovina po urah, z vremenom iz iste ure
+• Postaje z več kamerami pokažejo vse poglede
+
+VREME IN STANJE CESTIŠČA
+• Temperatura, vlaga, veter, sunki in padavine s postaj ob cesti
+• 24-urni grafi temperature, vetra in padavin
+• Temperatura cestišča, točka zmrzovanja, rosišče, vodni film, slanost in opozorilo na poledico
+
+MOJE POTI
+• Shranite pot, ki jo vozite, in izberite med različicami poti
+• Opozorila o zaporah, zastojih, poledici, burji in zamudah na vaši poti
+• Obvestilo pred odhodom ob dneh in uri, ki jih izberete
+
+POTOVALNI ČASI IN POČIVALIŠČA
+• Potovalni časi DARS na avtocestah z zamudami
+• Počivališča z zasedenostjo parkirišč in mesti za tovornjake
+
+GRADNIKI
+• Gradnik na začetnem in zaklenjenem zaslonu za izbrano vremensko postajo: temperatura, veter, padavine in slika kamere
+
+ZASEBNOST
+Lokacija se uporablja samo v napravi, obvestila so lokalna. Ni računa, ni sledenja, ni oglasov.
+
+Prometnik ni uradna aplikacija DARS. Za uradna prometna obvestila obiščite promet.si.
+Podatki: DARS / promet.si, DRSI, ARSO, OpenStreetMap.
