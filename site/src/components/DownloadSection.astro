@@ -10,6 +10,8 @@ const APP_STORE_URL: string | null = null;
 // Closed test on Google Play (same links as lib/config/testing.dart).
 const TESTERS_GROUP_URL = "https://groups.google.com/g/prometnik-testers";
 const PLAY_OPT_IN_URL = "https://play.google.com/apps/testing/dev.dz0ny.promet";
+// Public TestFlight link (App Store Connect → TestFlight → pub group).
+const TESTFLIGHT_URL = "https://testflight.apple.com/join/AdkP1QTg";
 ---
 
 <section id="prenos" class="py-section scroll-mt-16" aria-labelledby="prenos-naslov">
@@ -19,7 +21,7 @@ const PLAY_OPT_IN_URL = "https://play.google.com/apps/testing/dev.dz0ny.promet";
         Namestite Prometnik.
       </h2>
       <p class="text-lg text-muted-foreground lg:col-span-5">
-        Za Android je na voljo kot datoteka APK ali v Googlu Play kot zaprti preizkus. App Store pride kmalu.
+        Za Android je na voljo kot datoteka APK ali v Googlu Play kot zaprti preizkus. Za iPhone in iPad je na voljo v TestFlightu.
       </p>
     </div>
 
@@ -87,7 +89,25 @@ const PLAY_OPT_IN_URL = "https://play.google.com/apps/testing/dev.dz0ny.promet";
         {APP_STORE_URL ? (
           <a href={APP_STORE_URL} class="mt-2 inline-block text-primary underline underline-offset-4">Odpri v App Storu</a>
         ) : (
-          <p class="mt-2 text-[0.97rem] text-muted-foreground"><span class="mr-2 inline-block rounded-full bg-muted px-2.5 py-0.5 text-sm font-bold text-foreground">Kmalu</span>V App Storu.</p>
+          <>
+            <p class="mt-2 text-[0.97rem] text-muted-foreground">
+              <span class="mr-2 inline-block rounded-full bg-muted px-2.5 py-0.5 text-sm font-bold text-foreground">TestFlight</span>
+              Dokler čakamo na App Store, je Prometnik za iPhone in iPad na voljo kot javni preizkus.
+            </p>
+            <ol class="mt-4 space-y-3 text-[0.97rem]">
+              <li class="flex gap-3">
+                <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-sm font-bold text-primary">1</span>
+                <span>Iz App Stora namestite Applovo aplikacijo TestFlight.</span>
+              </li>
+              <li class="flex gap-3">
+                <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-sm font-bold text-primary">2</span>
+                <span>
+                  Na telefonu odprite <a href={TESTFLIGHT_URL} class="font-semibold text-primary underline underline-offset-4">povabilo v TestFlight</a>
+                  in tapnite »Accept« ter »Install«.
+                </span>
+              </li>
+            </ol>
+          </>
         )}
       </article>
     </div>
