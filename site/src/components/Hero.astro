@@ -1,9 +1,9 @@
 ---
 import { Picture } from "astro:assets";
-import { Download, ArrowDown } from "lucide-react";
+import { Apple, Download, ArrowDown } from "lucide-react";
 import mapShot from "@/assets/screens/02-karta-dogodki.webp";
 import stationShot from "@/assets/screens/05-iga-vas.webp";
-import { LATEST_APK_URL } from "@/lib/site";
+import { APP_STORE_URL, LATEST_APK_URL } from "@/lib/site";
 ---
 
 <section class="relative isolate overflow-hidden">
@@ -19,7 +19,14 @@ import { LATEST_APK_URL } from "@/lib/site";
         Prometnik zbere zapore, zastoje, kamere, temperaturo cestišča in potovalne čase s slovenskih cest na eno karto.
         Brezplačno, brez računa in brez oglasov.
       </p>
-      <div class="entrance entrance-3 mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div class="entrance entrance-3 mt-9 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+        <a
+          href={APP_STORE_URL}
+          class="inline-flex h-13 whitespace-nowrap items-center justify-center gap-2.5 rounded-full bg-primary px-7 text-base font-bold text-primary-foreground shadow-[0_10px_30px_-10px] shadow-primary/50 transition-[transform,background-color] hover:-translate-y-0.5 hover:bg-primary-hover active:scale-[0.98]"
+        >
+          <Apple className="size-5" aria-hidden="true" />
+          Prenesi iz App Stora
+        </a>
         <a
           href={LATEST_APK_URL}
           class="inline-flex h-13 whitespace-nowrap items-center justify-center gap-2.5 rounded-full bg-primary px-7 text-base font-bold text-primary-foreground shadow-[0_10px_30px_-10px] shadow-primary/50 transition-[transform,background-color] hover:-translate-y-0.5 hover:bg-primary-hover active:scale-[0.98]"
@@ -35,7 +42,7 @@ import { LATEST_APK_URL } from "@/lib/site";
           <ArrowDown className="size-4" aria-hidden="true" />
         </a>
       </div>
-      <p class="entrance entrance-4 mt-6 text-sm text-faint">Google Play: <a href="/#prenos" class="underline underline-offset-4 hover:text-foreground">zaprti preizkus</a>. iPhone: <a href="/#prenos" class="underline underline-offset-4 hover:text-foreground">TestFlight</a>. Podatki: DARS / promet.si, ceste.si, DRSI.</p>
+      <p class="entrance entrance-4 mt-6 text-sm text-faint">Google Play: <a href="/#prenos" class="underline underline-offset-4 hover:text-foreground">zaprti preizkus</a>. Podatki: DARS / promet.si, ceste.si, DRSI.</p>
     </div>
 
     <div class="relative mx-auto w-full max-w-[26rem] lg:col-span-5 lg:max-w-none">

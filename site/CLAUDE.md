@@ -507,7 +507,8 @@ The Cloudflare adapter's `imageService` option then decides whether that survive
 - [x] podpora.astro — support + FAQ (Google Play)
 - [x] 404.astro, branding.astro (style guide, noindex, not in sitemap)
 - [x] public/llms.txt, robots.txt (Disallow the worker API: /cam, /history, /snap, /status, /weather)
-- [ ] Set PLAY_URL and APP_STORE_URL in src/components/DownloadSection.astro when the listings are public
+- [x] APP_STORE_URL in src/lib/site.ts (App Store listing is live)
+- [ ] Set PLAY_URL in src/components/DownloadSection.astro when the Play listing is public
 
 ## Deployment
 This site has no Worker of its own. `../worker` (the `prometnik-cams` Worker) is meant to serve `dist/client` as

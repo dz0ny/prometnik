@@ -11,6 +11,8 @@ export const RELEASES_URL = "https://github.com/dz0ny/prometnik/releases";
 export const LATEST_RELEASE_URL = "https://github.com/dz0ny/prometnik/releases/latest";
 /** The newest APK itself; release assets have no version in their name. */
 export const LATEST_APK_URL = "https://github.com/dz0ny/prometnik/releases/latest/download/prometnik-android.apk";
+/** Public App Store listing (iPhone and iPad). */
+export const APP_STORE_URL = "https://apps.apple.com/si/app/prometnik/id6840440227";
 export const ISSUES_URL = "https://github.com/dz0ny/prometnik/issues";
 export const NEW_ISSUE_URL = "https://github.com/dz0ny/prometnik/issues/new";
 

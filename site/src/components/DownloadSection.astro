@@ -1,17 +1,14 @@
 ---
 import { Smartphone, Apple, Store, Download } from "lucide-react";
-import { LATEST_APK_URL, RELEASES_URL } from "@/lib/site";
+import { APP_STORE_URL, LATEST_APK_URL, RELEASES_URL } from "@/lib/site";
 
-// At launch: set these once the listings are public. While null, the card
-// shows "Kmalu" and links nowhere.
+// At launch: set this once the Play listing is public. While null, the card
+// shows the closed-test steps. The App Store listing is live (APP_STORE_URL).
 const PLAY_URL: string | null = null;
-const APP_STORE_URL: string | null = null;
 
 // Closed test on Google Play (same links as lib/config/testing.dart).
 const TESTERS_GROUP_URL = "https://groups.google.com/g/prometnik-testers";
 const PLAY_OPT_IN_URL = "https://play.google.com/apps/testing/dev.dz0ny.promet";
-// Public TestFlight link (App Store Connect → TestFlight → pub group).
-const TESTFLIGHT_URL = "https://testflight.apple.com/join/AdkP1QTg";
 ---
 
 <section id="prenos" class="py-section scroll-mt-16" aria-labelledby="prenos-naslov">
@@ -21,7 +18,7 @@ const TESTFLIGHT_URL = "https://testflight.apple.com/join/AdkP1QTg";
         Namestite Prometnik.
       </h2>
       <p class="text-lg text-muted-foreground lg:col-span-5">
-        Za Android je na voljo kot datoteka APK ali v Googlu Play kot zaprti preizkus. Za iPhone in iPad je na voljo v TestFlightu.
+        Za Android je na voljo kot datoteka APK ali v Googlu Play kot zaprti preizkus. Za iPhone in iPad je na voljo v App Storu.
       </p>
     </div>
 
@@ -83,32 +80,19 @@ const TESTFLIGHT_URL = "https://testflight.apple.com/join/AdkP1QTg";
         )}
       </article>
 
-      <article class="rounded-xl border border-border bg-card p-7 lg:col-span-5" data-reveal>
-        <Apple className="size-6 text-sky" aria-hidden="true" />
+      <article class="rounded-xl border border-primary/40 bg-card p-7 lg:col-span-5" data-reveal>
+        <Apple className="size-6 text-primary" aria-hidden="true" />
         <h3 class="mt-4 text-xl font-bold">iPhone in iPad</h3>
-        {APP_STORE_URL ? (
-          <a href={APP_STORE_URL} class="mt-2 inline-block text-primary underline underline-offset-4">Odpri v App Storu</a>
-        ) : (
-          <>
-            <p class="mt-2 text-[0.97rem] text-muted-foreground">
-              <span class="mr-2 inline-block rounded-full bg-muted px-2.5 py-0.5 text-sm font-bold text-foreground">TestFlight</span>
-              Dokler čakamo na App Store, je Prometnik za iPhone in iPad na voljo kot javni preizkus.
-            </p>
-            <ol class="mt-4 space-y-3 text-[0.97rem]">
-              <li class="flex gap-3">
-                <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-sm font-bold text-primary">1</span>
-                <span>Iz App Stora namestite Applovo aplikacijo TestFlight.</span>
-              </li>
-              <li class="flex gap-3">
-                <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-sm font-bold text-primary">2</span>
-                <span>
-                  Na telefonu odprite <a href={TESTFLIGHT_URL} class="font-semibold text-primary underline underline-offset-4">povabilo v TestFlight</a>
-                  in tapnite »Accept« ter »Install«.
-                </span>
-              </li>
-            </ol>
-          </>
-        )}
+        <p class="mt-2 text-[0.97rem] text-muted-foreground">
+          Prometnik je za iPhone in iPad na voljo v App Storu. Posodablja se prek trgovine.
+        </p>
+        <a
+          href={APP_STORE_URL}
+          class="mt-5 inline-flex h-13 whitespace-nowrap items-center justify-center gap-2.5 rounded-full bg-primary px-7 font-bold text-primary-foreground transition-[transform,background-color] hover:-translate-y-0.5 hover:bg-primary-hover active:scale-[0.98]"
+        >
+          <Apple className="size-5" aria-hidden="true" />
+          Prenesi iz App Stora
+        </a>
       </article>
     </div>
   </div>

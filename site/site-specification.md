@@ -3,7 +3,7 @@
 ## Configuration
 - **Site Type**: General (single product landing page + legal/support pages for Google Play)
 - **Target Audience**: drivers in Slovenia checking roads before a trip (commuters, winter mountain-pass drivers, truck drivers, holiday traffic towards the coast and Karavanke); secondarily Play Store reviewers looking for the privacy/support URLs
-- **Primary Goal**: install the app (Android APK now; Google Play and App Store later)
+- **Primary Goal**: install the app (App Store for iPhone and iPad, Android APK; Google Play is a closed test until the public listing)
 - **Language**: Slovenian only (`lang="sl"`), like Gozdar. English skipped.
 - **Production URL**: https://prometnik.dz0ny.dev (to be served by `../worker` (`prometnik-cams`) as Workers Static Assets)
 - **Reserved paths**: the worker API owns `/cam`, `/history`, `/snap`, `/status`, `/weather`. No page may start with these.
