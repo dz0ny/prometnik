@@ -1,5 +1,7 @@
 import CoreLocation
+import MapKit
 import Foundation
+import UIKit
 
 /// What a driver can report. Keep in sync with worker/src/reports.js.
 enum CarReportType: String, CaseIterable {
@@ -35,7 +37,27 @@ enum CarReportType: String, CaseIterable {
   }
 }
 
-/// One pin on the car screen: a promet.si event or a driver report.
+/// What a pin is, most important first (the order the map fills its pins).
+enum CarItemKind: Int, Comparable {
+  case accident, closed, jam, report, roadworks, other, camera
+
+  static func < (a: Self, b: Self) -> Bool { a.rawValue < b.rawValue }
+
+  /// The summary's word for several of these.
+  var plural: String {
+    switch self {
+    case .accident: return "Nesreče"
+    case .closed: return "Zapore"
+    case .jam: return "Zastoji"
+    case .report: return "Prijave"
+    case .roadworks: return "Dela"
+    case .other: return "Drugo"
+    case .camera: return "Kamere"
+    }
+  }
+}
+
+/// One pin on the car screen: a promet.si event or camera, or a driver report.
 struct CarItem {
   let id: String
   let title: String
@@ -43,9 +65,12 @@ struct CarItem {
   let coordinate: CLLocationCoordinate2D
   /// Lower is more important (events: the feed's priority; reports: 0).
   let priority: Int
+  var kind: CarItemKind = .other
   var report: CarReportType? = nil
   var reportedAt: Date? = nil
   var reportCount = 0
+  /// A camera's live picture.
+  var image: URL? = nil
 }
 
 /// The data behind the CarPlay screens, fetched natively (like the home
@@ -53,6 +78,7 @@ struct CarItem {
 enum CarFeed {
   private static let eventsURL = URL(string: "https://www.promet.si/dc/agg.dogodki.v2")!
   private static let reportsURL = URL(string: "https://prometnik-cams.dz0ny.workers.dev/reports")!
+  private static let camerasURL = URL(string: "https://www.promet.si/dc/agg.kamere.v2")!
 
   private static let session: URLSession = {
     let config = URLSessionConfiguration.ephemeral
@@ -72,6 +98,51 @@ enum CarFeed {
     guard let eventsBody = await events else { return nil }
     let reportItems = await reports.map { parseReports($0, now: Date()) } ?? []
     return parseEvents(eventsBody) + reportItems
+  }
+
+  /// Traffic cameras; empty when the feed can't be read.
+  static func cameras() async -> [CarItem] {
+    guard let body = await fetch(camerasURL) else { return [] }
+    return parseCameras(body)
+  }
+
+  /// A camera's current picture.
+  static func picture(_ url: URL) async -> UIImage? {
+    var request = URLRequest(url: url)
+    request.cachePolicy = .reloadIgnoringLocalCacheData
+    guard let (data, response) = try? await session.data(for: request),
+      (response as? HTTPURLResponse)?.statusCode == 200
+    else { return nil }
+    return UIImage(data: data)
+  }
+
+  static func parseCameras(_ data: Data) -> [CarItem] {
+    guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+      let features = root["features"] as? [[String: Any]]
+    else { return [] }
+    return features.compactMap { feature in
+      guard let props = feature["properties"] as? [String: Any],
+        let geometry = feature["geometry"] as? [String: Any],
+        let coords = geometry["coordinates"] as? [NSNumber], coords.count >= 2,
+        let image = (props["Image"] as? String)
+          .map({ $0.trimmingCharacters(in: .whitespaces) })
+          .flatMap(URL.init(string:)),
+        image.scheme == "https"
+      else { return nil }
+      let title = (props["Title"] as? String)?.trimmingCharacters(in: .whitespaces) ?? ""
+      let description =
+        (props["Description"] as? String)?.trimmingCharacters(in: .whitespaces) ?? ""
+      return CarItem(
+        id: "camera:\(props["Id"] as? String ?? "")",
+        title: title.isEmpty ? "Kamera" : title,
+        detail: description,
+        coordinate: CLLocationCoordinate2D(
+          latitude: coords[1].doubleValue, longitude: coords[0].doubleValue),
+        priority: 9,
+        kind: .camera,
+        image: image
+      )
+    }
   }
 
   /// Sends a report; true when the service took it.
@@ -124,13 +195,31 @@ enum CarFeed {
       let heading = [road, cause.prefix(1).uppercased() + cause.dropFirst()]
         .filter { !$0.isEmpty }.joined(separator: " · ")
       let description = text("Description")
+      func flag(_ key: String) -> Bool {
+        let v = props[key]
+        return (v as? Bool) == true || (v as? String) == "true" || (v as? NSNumber)?.intValue == 1
+      }
+      let kind: CarItemKind
+      // The feed has no flag for accidents, only the cause's name.
+      if cause.localizedCaseInsensitiveContains("nesreč") {
+        kind = .accident
+      } else if flag("IsRoadClosed") {
+        kind = .closed
+      } else if flag("IsZastoj") {
+        kind = .jam
+      } else if flag("IsDelo") {
+        kind = .roadworks
+      } else {
+        kind = .other
+      }
       return CarItem(
         id: text("Id"),
         title: heading.isEmpty ? (title.isEmpty ? "Dogodek" : title) : heading,
         detail: description.isEmpty ? title : description,
         coordinate: CLLocationCoordinate2D(
           latitude: coords[1].doubleValue, longitude: coords[0].doubleValue),
-        priority: (props["PrioritetaVal"] as? NSNumber)?.intValue ?? 9
+        priority: (props["PrioritetaVal"] as? NSNumber)?.intValue ?? 9,
+        kind: kind
       )
     }
   }
@@ -154,6 +243,7 @@ enum CarFeed {
         detail: "",
         coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lon),
         priority: 0,
+        kind: .report,
         report: type,
         reportedAt: reportedAt,
         reportCount: (r["count"] as? NSNumber)?.intValue ?? 1
@@ -168,4 +258,11 @@ func carAgoText(_ date: Date, now: Date = Date()) -> String {
   if minutes < 1 { return "pravkar" }
   if minutes < 60 { return "pred \(minutes) min" }
   return "pred \(minutes / 60) h"
+}
+
+extension MKCoordinateRegion {
+  func contains(_ c: CLLocationCoordinate2D) -> Bool {
+    abs(c.latitude - center.latitude) <= span.latitudeDelta / 2
+      && abs(c.longitude - center.longitude) <= span.longitudeDelta / 2
+  }
 }
