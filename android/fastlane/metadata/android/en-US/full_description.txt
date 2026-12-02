@@ -27,7 +27,7 @@ NEARBY AND ALERTS
 • Home-screen widget for a chosen station
 
 PRIVACY
-Location is used on the device only; notifications are local. No account, no tracking, no ads.
+Location is used on the device only, except when you submit an anonymous report. Notifications are local. No account, no tracking, no ads.
 
 Prometnik is not an official DARS app. For official traffic information visit promet.si.
 Data: DARS / promet.si, DRSI, ARSO, OpenStreetMap.

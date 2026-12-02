@@ -3,9 +3,9 @@ import Layout from "@/layouts/Layout.astro";
 import type { WebPage, WithContext } from "schema-dts";
 import { GITHUB_URL, ISSUES_URL } from "@/lib/site";
 
-const updated = "27. november 2026";
+const updated = "2. december 2026";
 const description =
-	"Politika zasebnosti aplikacije Prometnik: lokacija ostane na telefonu, kateri strežniki dobijo zahteve in zakaj. Brez računov, oglasov in analitike.";
+	"Politika zasebnosti aplikacije Prometnik: lokacija ostane na telefonu, razen ko sami oddate anonimno prijavo. Kateri strežniki dobijo zahteve in zakaj. Brez računov, oglasov in analitike.";
 
 const schema: WithContext<WebPage> = {
 	"@context": "https://schema.org",
@@ -13,14 +13,14 @@ const schema: WithContext<WebPage> = {
 	name: "Politika zasebnosti",
 	description,
 	inLanguage: "sl",
-	dateModified: "2026-11-27",
+	dateModified: "2026-12-02",
 };
 
 const services = [
 	{
 		host: "prometnik-cams.dz0ny.workers.dev",
-		who: "Prometnikov strežnik za kamere in vreme (Cloudflare Workers)",
-		what: "Slike kamer DARS, DRSC in ARSO gredo prek njega, da jih ne nalaga vsak telefon posebej, posnetki zadnjih 24 ur in urne meritve vremenskih postaj pa so shranjeni samo tu. Zahteva vsebuje naslov slike kamere ali številko postaje, nič o vas.",
+		who: "Prometnikov strežnik za kamere, vreme in prijave voznikov (Cloudflare Workers)",
+		what: "Slike kamer DARS, DRSC in ARSO gredo prek njega, da jih ne nalaga vsak telefon posebej, posnetki zadnjih 24 ur in urne meritve vremenskih postaj pa so shranjeni samo tu. Zahteva vsebuje naslov slike kamere ali številko postaje, nič o vas. Tu so tudi prijave voznikov: aplikacija prenese seznam vseh veljavnih prijav, ob vaši prijavi pa pošlje vrsto in kraj prijave.",
 	},
 	{
 		host: "www.promet.si",
@@ -61,7 +61,8 @@ const services = [
       <h1 class="font-display text-5xl font-black leading-tight sm:text-6xl">Politika zasebnosti</h1>
       <p class="mt-4 text-faint">Velja od {updated}</p>
       <p class="mt-6 text-xl text-muted-foreground">
-        Na kratko: Prometnik nima uporabniških računov, oglasov, analitike ali poročanja o napakah. Vaša lokacija ostane na telefonu.
+        Na kratko: Prometnik nima uporabniških računov, oglasov, analitike ali poročanja o napakah. Vaša lokacija ostane na telefonu,
+        razen ko sami oddate prijavo (radar, policija, nesreča, ovira, zastoj): takrat se anonimno pošlje kraj prijave.
         Aplikacija s spleta prenaša javne prometne in vremenske podatke. Spodaj je natančno opisano, koga pri tem kliče in zakaj.
       </p>
     </header>
@@ -84,9 +85,21 @@ const services = [
 
       <h2>Lokacija</h2>
       <p>
-        Za zavihek Bližina in opozorila o dogodkih v okolici aplikacija vpraša za lokacijo. Uporablja jo <strong>samo, ko je aplikacija odprta</strong>,
-        v ozadju je ne spremlja. Kateri dogodki so blizu vas, izračuna telefon sam iz seznama, ki velja za vso Slovenijo:
-        <strong>vaše lokacije ne pošlje ne nam ne viru podatkov</strong>.
+        Za zavihek Bližina in opozorila o dogodkih v okolici aplikacija vpraša za lokacijo. Uporablja jo <strong>samo, ko je aplikacija odprta</strong>
+        ali prikazana na zaslonu avtomobila (CarPlay, Android Auto), v ozadju je ne spremlja. Kateri dogodki so blizu vas, izračuna telefon sam iz seznama, ki velja za vso Slovenijo:
+        <strong>vaše lokacije ne pošlje ne nam ne viru podatkov</strong>. Edina izjema so prijave, ki jih oddate sami.
+      </p>
+
+      <h3>Prijave voznikov</h3>
+      <p>
+        Na karti, v CarPlayu in Android Autu lahko prijavite radar, policijo, nesrečo, oviro ali zastoj. Prijava je <strong>anonimna</strong>:
+        ko jo potrdite, aplikacija na naš strežnik pošlje samo vrsto prijave in koordinate kraja. Brez imena, računa, oznake naprave ali česa drugega,
+        po čemer bi prijavo povezali z vami. Strežnik ob prijavi shrani še čas in število potrditev, IP naslova pa ne.
+      </p>
+      <p>
+        Prijava je javna: do izteka jo na karti vidijo vsi uporabniki. Izbriše se sama, po 45 do 120 minutah glede na vrsto.
+        Če isto stvar na istem kraju prijavi ali potrdi več voznikov, ostane ena prijava z večjim številom potrditev.
+        Dokler prijave ne oddate, aplikacija lokacije ne pošlje nikamor.
       </p>
       <p>
         Posredno lahko območje vidijo ponudniki kart: ko karta naloži ploščice za okolico, strežnik vidi, katero območje se prikazuje.
@@ -101,8 +114,8 @@ const services = [
 
       <h2>Kaj aplikacija pošlje na splet</h2>
       <p>
-        Vsaka zahteva, kot vedno na spletu, razkrije vaš IP naslov in osnovne podatke o odjemalcu. Imena, e-pošte, lokacije ali česa, kar ste shranili,
-        aplikacija ne pošilja nikamor.
+        Vsaka zahteva, kot vedno na spletu, razkrije vaš IP naslov in osnovne podatke o odjemalcu. Imena, e-pošte ali česa, kar ste shranili,
+        aplikacija ne pošilja nikamor, lokacije pa samo kot kraj prijave, ki jo oddate sami.
       </p>
       <ul class="services">
         {services.map(({ host, who, what }) => (
@@ -114,10 +127,11 @@ const services = [
         ))}
       </ul>
 
-      <h3>Naš strežnik za kamere in vreme</h3>
+      <h3>Naš strežnik za kamere, vreme in prijave</h3>
       <p>
-        Strežnik <code>prometnik-cams.dz0ny.workers.dev</code> teče pri Cloudflare. Shranjuje samo javne podatke: sliko vsake kamere nekaj minut v predpomnilniku,
-        urne posnetke vremenskih kamer za zgodovino (izbrišejo se po dveh dneh) in urne meritve vremenskih postaj. Uporabniških podatkov ne shranjuje in ne gradi profilov.
+        Strežnik <code>prometnik-cams.dz0ny.workers.dev</code> teče pri Cloudflare. Shranjuje javne podatke: sliko vsake kamere nekaj minut v predpomnilniku,
+        urne posnetke vremenskih kamer za zgodovino (izbrišejo se po dveh dneh) in urne meritve vremenskih postaj. Shranjuje tudi anonimne prijave voznikov
+        (vrsta, kraj, čas, število potrditev), dokler ne potečejo. Podatkov o tem, kdo je prijavo oddal, ne shranjuje in ne gradi profilov.
       </p>
       <p>
         Cloudflare kot ponudnik infrastrukture obdeluje IP naslove za dostavo in zaščito pred zlorabami. Za odpravljanje napak so na strežniku vklopljeni Cloudflarovi
@@ -129,7 +143,7 @@ const services = [
         <li>ne zahteva registracije ali prijave,</li>
         <li>ne prikazuje oglasov in ne vsebuje oglaševalskih knjižnic,</li>
         <li>ne vsebuje analitike, sledilnikov ali poročanja o zrušitvah,</li>
-        <li>ne spremlja lokacije v ozadju in je ne pošilja na strežnik,</li>
+        <li>ne spremlja lokacije v ozadju in je ne pošilja na strežnik, razen kot kraj prijave, ki jo oddate sami,</li>
         <li>podatkov ne prodaja in jih ne deli s tretjimi osebami.</li>
       </ul>
 
@@ -144,7 +158,7 @@ const services = [
 
       <h2>Vaše pravice</h2>
       <p>
-        Ker o vas na naših strežnikih ne hranimo osebnih podatkov, vam jih ne moremo posredovati ali izbrisati. Če menite, da kljub temu obdelujemo vaše podatke,
+        Ker o vas na naših strežnikih ne hranimo osebnih podatkov, vam jih ne moremo posredovati ali izbrisati. Prijave voznikov so anonimne, zato ne vemo, katera je vaša; vsaka se izbriše sama najpozneje v dveh urah. Če menite, da kljub temu obdelujemo vaše podatke,
         nam to sporočite prek <a href={ISSUES_URL}>GitHuba</a>. Pritožbo lahko vložite tudi pri Informacijskem pooblaščencu RS.
       </p>
 

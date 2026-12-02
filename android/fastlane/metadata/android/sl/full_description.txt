@@ -27,7 +27,7 @@ V BLIŽINI IN OBVESTILA
 • Pripomoček na začetnem zaslonu za izbrano postajo
 
 ZASEBNOST
-Lokacija se uporablja samo v napravi, obvestila so lokalna. Ni računa, ni sledenja, ni oglasov.
+Lokacija se uporablja samo v napravi, razen ko sami oddate anonimno prijavo. Obvestila so lokalna. Ni računa, ni sledenja, ni oglasov.
 
 Prometnik ni uradna aplikacija DARS. Za uradna prometna obvestila obiščite promet.si.
 Podatki: DARS / promet.si, DRSI, ARSO, OpenStreetMap.
