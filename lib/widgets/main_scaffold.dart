@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/burja_provider.dart';
 import '../providers/cameras_provider.dart';
 import '../providers/events_provider.dart';
+import '../providers/reports_provider.dart';
 import '../providers/feed.dart';
 import '../providers/rest_areas_provider.dart';
 import '../providers/travel_times_provider.dart';
@@ -89,6 +90,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
     for (final feed in <FeedNotifier<Object?>>[
       ref.read(weatherProvider.notifier),
       ref.read(eventsProvider.notifier),
+      ref.read(reportsProvider.notifier),
       ref.read(camerasProvider.notifier),
       ref.read(restAreasProvider.notifier),
       ref.read(burjaProvider.notifier),

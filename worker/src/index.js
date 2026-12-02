@@ -2,6 +2,9 @@
 //
 //   GET /cam?u=<encoded camera image URL>[&t=<anything>]
 //
+// (Also: /history, /snap, /weather, /status in snapshots.js and the driver
+// reports on /reports in reports.js.)
+//
 // Camera hosts (DARS, DRSI, ARSO) are slow and far from many users. Frames
 // change about once a minute, so every Cloudflare location keeps the latest
 // frame for FRESH_SECONDS and answers from there; only the first request per
@@ -22,6 +25,7 @@ import {
   latestSnapshot,
   storeHourly,
 } from './snapshots.js';
+import { handleReports } from './reports.js';
 
 export const ALLOWED_HOSTS = new Set([
   'kamere.dars.si',
@@ -155,10 +159,13 @@ export default {
       return new Response(null, {
         headers: {
           'Access-Control-Allow-Origin': '*',
-          'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
+          'Access-Control-Allow-Methods': 'GET, HEAD, POST, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type',
         },
       });
     }
+    // Driver reports: the only path that takes a POST.
+    if (url.pathname === '/reports') return handleReports(request, env, ctx);
     if (!['GET', 'HEAD'].includes(request.method)) {
       return new Response('Method not allowed', { status: 405 });
     }

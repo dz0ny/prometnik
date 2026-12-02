@@ -13,6 +13,7 @@ import '../models/rest_area.dart';
 import '../models/drsi_station.dart';
 import '../models/traffic_camera.dart';
 import '../models/traffic_event.dart';
+import '../models/user_report.dart';
 import '../models/weather_station.dart';
 import '../providers/alerts_controller.dart';
 import '../providers/burja_provider.dart';
@@ -20,11 +21,13 @@ import '../providers/drsi_provider.dart';
 import '../services/drsi_service.dart';
 import '../providers/cameras_provider.dart';
 import '../providers/events_provider.dart';
+import '../providers/reports_provider.dart';
 import '../providers/rest_areas_provider.dart';
 import '../providers/weather_provider.dart';
 import '../router/route_names.dart';
 import '../services/prefs.dart';
 import '../services/roads_service.dart';
+import '../services/user_error.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/base_tile_layer.dart';
@@ -35,6 +38,7 @@ import '../widgets/event_marker.dart';
 import '../widgets/event_sheet.dart';
 import '../widgets/event_visuals.dart';
 import '../widgets/filter_sheet.dart';
+import '../widgets/report_sheet.dart';
 import '../widgets/rest_area_sheet.dart';
 import '../widgets/station_sheet.dart';
 import '../widgets/temperature_marker.dart';
@@ -539,12 +543,14 @@ class MapTabState extends ConsumerState<MapTab> {
   LatLng? _focusHighlight;
   Timer? _focusTimer;
 
-  Future<void> _goToMyLocation() async {
+  /// The device position, turning location on (and asking) if needed. Shows
+  /// why and returns null when it can't be had.
+  Future<LatLng?> _myLocation() async {
     final notifier = ref.read(alertsProvider.notifier);
     if (!ref.read(alertsProvider).locationEnabled) {
       await notifier.enableLocation();
     }
-    if (!mounted) return;
+    if (!mounted) return null;
     final alerts = ref.read(alertsProvider);
     final problem = alerts.locationProblemMessage;
     if (problem != null) {
@@ -559,12 +565,59 @@ class MapTabState extends ConsumerState<MapTab> {
             ? () => unawaited(notifier.openLocationSettings())
             : null,
       );
-      return;
+      return null;
     }
     final p = alerts.position;
-    if (p != null && _mapReady) {
-      _mapController.move(LatLng(p.latitude, p.longitude), 13);
+    return p == null ? null : LatLng(p.latitude, p.longitude);
+  }
+
+  Future<void> _goToMyLocation() async {
+    final here = await _myLocation();
+    if (here != null && mounted && _mapReady) _mapController.move(here, 13);
+  }
+
+  /// Report something (radar, police, …) at the device position.
+  Future<void> _reportHere() async {
+    final type = await showReportPicker(context);
+    if (type == null || !mounted) return;
+    final here = await _myLocation();
+    if (!mounted) return;
+    if (here == null) {
+      if (ref.read(alertsProvider).locationProblemMessage == null) {
+        AdaptiveSnackBar.show(
+          context,
+          message: 'Lokacija še ni znana. Poskusi znova čez trenutek.',
+          type: AdaptiveSnackBarType.warning,
+        );
+      }
+      return;
     }
+    await _sendReport(type, here, '${type.label}: prijavljeno. Hvala!');
+  }
+
+  Future<void> _openReport(UserReport report) async {
+    final stillThere = await showReportSheet(context, report);
+    if (stillThere != true || !mounted) return;
+    // Confirms the report where it is, not where the device is.
+    await _sendReport(report.type, report.position, 'Potrjeno. Hvala!');
+  }
+
+  Future<void> _sendReport(ReportType type, LatLng at, String thanks) async {
+    String? error;
+    try {
+      await ref.read(reportsProvider.notifier).report(type, at);
+    } on Exception catch (e) {
+      debugPrint('MapTab: report failed: $e');
+      error = userErrorMessage(e);
+    }
+    if (!mounted) return;
+    AdaptiveSnackBar.show(
+      context,
+      message: error ?? thanks,
+      type: error == null
+          ? AdaptiveSnackBarType.success
+          : AdaptiveSnackBarType.error,
+    );
   }
 
   void _openStation(WeatherStation station, [DrsiStation? road]) =>
@@ -675,6 +728,9 @@ class MapTabState extends ConsumerState<MapTab> {
                       ..sort(),
                     onVisibleChanged: _onVisibleEventsChanged,
                   ),
+                  // Driver reports (radar, police, …) from the app and the
+                  // car screens.
+                  _ReportsLayer(onTap: _openReport),
                   const _UserLocationLayer(),
                   if (_focusHighlight != null)
                     MarkerLayer(
@@ -753,6 +809,11 @@ class MapTabState extends ConsumerState<MapTab> {
                         _BaseMapMenu(
                           current: _baseMap,
                           onSelected: _setBaseMap,
+                        ),
+                        _GlassIconButton(
+                          icon: Icons.add_alert,
+                          label: 'Prijavi radar ali dogodek',
+                          onTap: _reportHere,
                         ),
                         _GlassIconButton(
                           icon: Icons.my_location,
@@ -1808,6 +1869,61 @@ class _BurjaLayer extends ConsumerWidget {
               onTap: () => showBurjaSheet(context, st),
             ),
           ),
+      ],
+    );
+  }
+}
+
+/// Driver reports as round pins.
+class _ReportsLayer extends ConsumerWidget {
+  final ValueChanged<UserReport> onTap;
+  const _ReportsLayer({required this.onTap});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final items = ref.watch(reportsProvider.select((s) => s.items));
+    return MarkerLayer(
+      markers: [
+        for (final report in items)
+          if (report.isLive())
+            Marker(
+              key: ValueKey('report:${report.id}'),
+              point: report.position,
+              width: _minPinHitSize,
+              height: _minPinHitSize,
+              child: Semantics(
+                button: true,
+                label: '${report.type.label}, prijava voznikov',
+                excludeSemantics: true,
+                child: GestureDetector(
+                  onTap: () => onTap(report),
+                  behavior: HitTestBehavior.opaque,
+                  child: Center(
+                    child: Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: reportColor,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 1.5),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Colors.black38,
+                            blurRadius: 3,
+                            offset: Offset(0, 1),
+                          ),
+                        ],
+                      ),
+                      child: Icon(
+                        report.type.icon,
+                        size: 17,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
       ],
     );
   }

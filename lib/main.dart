@@ -13,6 +13,7 @@ import 'providers/feed.dart';
 import 'providers/drsi_provider.dart';
 import 'providers/cameras_provider.dart';
 import 'providers/events_provider.dart';
+import 'providers/reports_provider.dart';
 import 'providers/rest_areas_provider.dart';
 import 'providers/travel_times_provider.dart';
 import 'providers/weather_provider.dart';
@@ -163,6 +164,7 @@ class _PollingLifecycleState extends ConsumerState<_PollingLifecycle> {
     ref.read(burjaProvider.notifier),
     ref.read(drsiProvider.notifier),
     ref.read(eventsProvider.notifier),
+    ref.read(reportsProvider.notifier),
     ref.read(travelTimesProvider.notifier),
   ];
 

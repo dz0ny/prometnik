@@ -9,11 +9,13 @@
   // Hourly webcam history (see src/snapshots.js): each run snapshots one
   // sixtieth of the cameras, so every camera gets one frame per hour.
   "triggers": { "crons": ["* * * * *"] },
-  // Frames expire via a bucket lifecycle rule (2 days).
+  // Frames expire via a bucket lifecycle rule (2 days). Driver reports
+  // (src/reports.js, `reports/` prefix) live in the same bucket; they expire
+  // in code within two hours, so the rule only sweeps up leftovers.
   "r2_buckets": [{ "binding": "SNAPS", "bucket_name": "prometnik-cams" }],
   // The website (../site, Astro) is served as static assets by this same
   // Worker on prometnik.dz0ny.dev: a request whose path matches a file gets
-  // the file; everything else (/cam, /history, /snap, /status, /weather)
+  // the file; everything else (/cam, /history, /snap, /status, /weather, /reports)
   // falls through to src/index.js. Build the site before deploying:
   // (cd ../site && bun install && bun run build)
   "routes": [{ "pattern": "prometnik.dz0ny.dev", "custom_domain": true }],

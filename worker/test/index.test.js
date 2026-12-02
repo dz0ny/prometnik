@@ -142,3 +142,118 @@ test('camerasFromFeeds splits fields that list several cameras', () => {
     'https://kamere.dars.si/k/B_0001.jpg',
   ]);
 });
+
+import {
+  TTL_MINUTES,
+  fromMetadata,
+  isLive,
+  mergeReport,
+  parseReport,
+  reportId,
+} from '../src/reports.js';
+import worker from '../src/index.js';
+
+test('reports: only known types inside Slovenia', () => {
+  assert.deepEqual(parseReport({ type: 'radar', lat: 46.05, lon: 14.5 }), {
+    type: 'radar',
+    lat: 46.05,
+    lon: 14.5,
+  });
+  assert.equal(parseReport({ type: 'ufo', lat: 46.05, lon: 14.5 }), null);
+  assert.equal(parseReport({ type: 'radar', lat: 48.2, lon: 16.4 }), null); // Vienna
+  assert.equal(parseReport({ type: 'radar', lat: '46.05', lon: 14.5 }), null);
+  assert.equal(parseReport({ type: 'toString', lat: 46.05, lon: 14.5 }), null);
+  assert.equal(parseReport(null), null);
+});
+
+test('reports: same type at the same spot is one report', () => {
+  assert.equal(reportId('radar', 46.05012, 14.50031), reportId('radar', 46.05049, 14.50008));
+  assert.notEqual(reportId('radar', 46.05, 14.5), reportId('policija', 46.05, 14.5));
+  const now = 1_800_000_000_000;
+  const first = mergeReport(null, { type: 'radar', lat: 46.05, lon: 14.5 }, now);
+  assert.equal(first.count, 1);
+  const again = mergeReport(first, { type: 'radar', lat: 46.05, lon: 14.5 }, now + 60000);
+  assert.equal(again.count, 2);
+  assert.equal(again.at, now + 60000);
+  // An expired one starts over.
+  const later = now + (TTL_MINUTES.radar + 1) * 60000;
+  assert.equal(mergeReport(first, { type: 'radar', lat: 46.05, lon: 14.5 }, later).count, 1);
+});
+
+test('reports: expire after their type TTL', () => {
+  const now = 1_800_000_000_000;
+  const r = { type: 'zastoj', at: now };
+  assert.equal(isLive(r, now + 44 * 60000), true);
+  assert.equal(isLive(r, now + 46 * 60000), false);
+  assert.equal(isLive({ type: 'ufo', at: now }, now), false);
+  assert.equal(fromMetadata('reports/x', { type: 'radar', lat: 'a', lon: '1', at: '1' }), null);
+});
+
+/** In-memory stand-ins for the R2 bucket and the edge cache. */
+function fakeEnv() {
+  const objects = new Map();
+  return {
+    SNAPS: {
+      async head(key) {
+        return objects.has(key) ? { key, customMetadata: objects.get(key) } : null;
+      },
+      async put(key, _body, opts) {
+        objects.set(key, opts.customMetadata);
+      },
+      async list({ prefix }) {
+        return {
+          truncated: false,
+          objects: [...objects]
+            .filter(([k]) => k.startsWith(prefix))
+            .map(([key, customMetadata]) => ({ key, customMetadata })),
+        };
+      },
+      async delete() {},
+    },
+  };
+}
+
+test('reports: POST stores a report and GET lists it', async () => {
+  const cached = new Map();
+  globalThis.caches = {
+    default: {
+      async match(req) {
+        return cached.get(req.url)?.clone();
+      },
+      async put(req, res) {
+        cached.set(req.url, res);
+      },
+      async delete(req) {
+        cached.delete(req.url);
+      },
+    },
+  };
+  const env = fakeEnv();
+  const ctx = { waitUntil() {} };
+  const post = (body) =>
+    worker.fetch(
+      new Request('https://x.test/reports', { method: 'POST', body: JSON.stringify(body) }),
+      env,
+      ctx,
+    );
+
+  assert.equal((await post({ type: 'radar', lat: 46.05, lon: 14.5 })).status, 201);
+  assert.equal((await post({ type: 'radar', lat: 46.05, lon: 14.5 })).status, 200);
+  assert.equal((await post({ type: 'radar', lat: 0, lon: 0 })).status, 400);
+  const bad = await worker.fetch(
+    new Request('https://x.test/reports', { method: 'POST', body: 'nope' }),
+    env,
+    ctx,
+  );
+  assert.equal(bad.status, 400);
+
+  const list = await worker.fetch(new Request('https://x.test/reports'), env, ctx);
+  const { reports } = await list.json();
+  assert.equal(reports.length, 1);
+  assert.equal(reports[0].type, 'radar');
+  assert.equal(reports[0].count, 2);
+
+  // Other paths still refuse a POST.
+  const cam = await worker.fetch(new Request('https://x.test/cam', { method: 'POST' }), env, ctx);
+  assert.equal(cam.status, 405);
+});
