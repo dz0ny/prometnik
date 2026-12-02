@@ -8,7 +8,7 @@ import androidx.car.app.Session
 import androidx.car.app.validation.HostValidator
 
 /**
- * Android Auto entry point. The car shows native templates (a host-drawn map
+ * Android Auto entry point. The car shows native templates (a map
  * with the nearest events and reports, and a grid for reporting); the
  * Flutter UI stays on the phone.
  */

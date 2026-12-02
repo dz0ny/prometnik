@@ -21,9 +21,9 @@ enum class ReportType(val id: String, val label: String, val ttlMinutes: Int) {
     }
 }
 
-enum class CarItemKind { CLOSED, JAM, ROADWORKS, OTHER, REPORT }
+enum class CarItemKind { ACCIDENT, CLOSED, JAM, ROADWORKS, OTHER, REPORT, CAMERA }
 
-/** One row on the car screen: a promet.si event or a driver report. */
+/** One thing on the car screen: a promet.si event or camera, or a driver report. */
 data class CarItem(
     val id: String,
     val title: String,
@@ -36,6 +36,8 @@ data class CarItem(
     val report: ReportType? = null,
     val reportedAt: Long = 0,
     val reportCount: Int = 0,
+    /** A camera's live picture. */
+    val image: String = "",
 ) {
     fun distanceMeters(fromLat: Double, fromLon: Double): Double {
         val r = 6371000.0
@@ -53,6 +55,7 @@ data class CarItem(
  */
 object CarFeed {
     private const val EVENTS = "https://www.promet.si/dc/agg.dogodki.v2"
+    private const val CAMERAS = "https://www.promet.si/dc/agg.kamere.v2"
     const val REPORTS = "https://prometnik-cams.dz0ny.workers.dev/reports"
 
     /** promet.si events with a position. Throws when the feed can't be read. */
@@ -65,6 +68,60 @@ object CarFeed {
     fun reports(now: Long = System.currentTimeMillis()): List<CarItem> =
         runCatching { parseReports(request(REPORTS) ?: return emptyList(), now) }
             .getOrDefault(emptyList())
+
+    /** Traffic cameras; empty when the feed can't be read. */
+    fun cameras(): List<CarItem> =
+        runCatching { parseCameras(request(CAMERAS) ?: return emptyList()) }
+            .getOrDefault(emptyList())
+
+    /** A camera's current picture, sized for the car screen. */
+    fun picture(url: String): android.graphics.Bitmap? = runCatching {
+        val c = URL(url).openConnection() as HttpURLConnection
+        try {
+            c.connectTimeout = 8000
+            c.readTimeout = 8000
+            c.useCaches = false
+            if (c.responseCode !in 200..299) return null
+            val bytes = c.inputStream.use { it.readBytes() }
+            val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            var sample = 1
+            while (bounds.outWidth / (sample * 2) >= 640) sample *= 2
+            android.graphics.BitmapFactory.decodeByteArray(
+                bytes, 0, bytes.size,
+                android.graphics.BitmapFactory.Options().apply { inSampleSize = sample },
+            )
+        } finally {
+            c.disconnect()
+        }
+    }.getOrNull()
+
+    fun parseCameras(body: String): List<CarItem> {
+        val features = JSONObject(body).optJSONArray("features") ?: return emptyList()
+        val out = ArrayList<CarItem>()
+        for (i in 0 until features.length()) {
+            val f = features.optJSONObject(i) ?: continue
+            val coords = f.optJSONObject("geometry")?.optJSONArray("coordinates") ?: continue
+            if (coords.length() < 2) continue
+            val p = f.optJSONObject("properties") ?: continue
+            val image = p.optString("Image").trim()
+            if (!image.startsWith("https://")) continue
+            val lat = coords.optDouble(1)
+            val lon = coords.optDouble(0)
+            if (lat.isNaN() || lon.isNaN()) continue
+            out += CarItem(
+                id = "camera:" + p.optString("Id"),
+                title = p.optString("Title").trim().ifEmpty { "Kamera" },
+                detail = p.optString("Description").trim(),
+                lat = lat,
+                lon = lon,
+                kind = CarItemKind.CAMERA,
+                priority = 9,
+                image = image,
+            )
+        }
+        return out
+    }
 
     /** Sends a report; true when the service took it. */
     fun send(type: ReportType, lat: Double, lon: Double): Boolean = runCatching {
@@ -101,6 +158,8 @@ object CarFeed {
                 lat = coords.optDouble(1),
                 lon = coords.optDouble(0),
                 kind = when {
+                    // The feed has no flag for accidents, only the cause's name.
+                    cause.contains("nesreč", ignoreCase = true) -> CarItemKind.ACCIDENT
                     flag("IsRoadClosed") -> CarItemKind.CLOSED
                     flag("IsZastoj") -> CarItemKind.JAM
                     flag("IsDelo") -> CarItemKind.ROADWORKS

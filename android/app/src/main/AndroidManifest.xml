@@ -3,8 +3,10 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Android Auto: the host draws the map behind the list of nearby events. -->
+    <!-- Android Auto: a map behind the list of nearby events, drawn by the
+         app on the host's surface (car/CarMap.kt), or by an older host. -->
     <uses-permission android:name="androidx.car.app.MAP_TEMPLATES" />
+    <uses-permission android:name="androidx.car.app.ACCESS_SURFACE" />
     <application
         android:label="Prometnik"
         android:name="${applicationName}"
@@ -54,8 +56,8 @@
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>
         </activity>
-        <!-- Android Auto (kotlin/.../car): nearby events on the host's map
-             and one-tap reports. -->
+        <!-- Android Auto (kotlin/.../car): nearby events on a map and
+             one-tap reports. -->
         <service
             android:name=".car.PrometCarAppService"
             android:exported="true">

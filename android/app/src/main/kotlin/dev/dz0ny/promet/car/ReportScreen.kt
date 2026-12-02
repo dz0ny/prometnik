@@ -95,44 +95,51 @@ class ReportScreen(
     }
 }
 
-/** An event's text, or a driver report with "still there". */
+/** What the car says about an item: an event's text, or when a report came in. */
+fun CarItem.message(): String =
+    if (report != null) {
+        val seen = if (reportCount > 1) "\nPotrdilo $reportCount voznikov." else ""
+        "Prijavljeno ${agoText(reportedAt)}.$seen"
+    } else {
+        detail.ifEmpty { title }.take(400)
+    }
+
+/** "Still there": confirms the report [item] where it is, not where the car is. */
+fun confirmReport(carContext: CarContext, item: CarItem, onDone: (sent: Boolean) -> Unit) {
+    val type = item.report ?: return onDone(false)
+    val io = Executors.newSingleThreadExecutor()
+    io.execute {
+        val sent = CarFeed.send(type, item.lat, item.lon)
+        carContext.mainExecutor.execute {
+            CarToast.makeText(
+                carContext,
+                if (sent) "Potrjeno. Hvala!" else "Potrditev ni uspela.",
+                CarToast.LENGTH_LONG,
+            ).show()
+            onDone(sent)
+        }
+        io.shutdown()
+    }
+}
+
+/** An event's text, or a driver report with "still there" (host-drawn map). */
 class DetailScreen(
     carContext: CarContext,
     private val item: CarItem,
     private val onSent: () -> Unit,
 ) : Screen(carContext) {
-    private val location = CarLocationSource(carContext) {}
-
     override fun onGetTemplate(): Template {
-        val type = item.report
-        val message = if (type != null) {
-            val seen = if (item.reportCount > 1) "\nPotrdilo ${item.reportCount} voznikov." else ""
-            "Prijavljeno ${agoText(item.reportedAt)}.$seen"
-        } else {
-            item.detail.ifEmpty { item.title }.take(400)
-        }
-        val builder = MessageTemplate.Builder(message)
+        val builder = MessageTemplate.Builder(item.message())
             .setTitle(item.title)
             .setHeaderAction(Action.BACK)
-        if (type != null) {
+        if (item.report != null) {
             builder.addAction(
                 Action.Builder()
                     .setTitle("Še vedno tam")
                     .setOnClickListener {
-                        // Confirms the report where it is, not where the car is.
-                        val io = Executors.newSingleThreadExecutor()
-                        io.execute {
-                            val sent = CarFeed.send(type, item.lat, item.lon)
-                            carContext.mainExecutor.execute {
-                                CarToast.makeText(
-                                    carContext,
-                                    if (sent) "Potrjeno. Hvala!" else "Potrditev ni uspela.",
-                                    CarToast.LENGTH_LONG,
-                                ).show()
-                                if (sent) onSent()
-                                screenManager.pop()
-                            }
-                            io.shutdown()
+                        confirmReport(carContext, item) { sent ->
+                            if (sent) onSent()
+                            screenManager.pop()
                         }
                     }
                     .build(),
